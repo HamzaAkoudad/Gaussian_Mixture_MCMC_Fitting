@@ -6,7 +6,7 @@ MCMC-based analysis of the binding-energy distributions of **HNC** and **HCN** u
 
 ## What is this?
 
-This project provides a statistical framework to analyse the **binding-energy distributions** of molecular species using Gaussian mixture models and Bayesian inference. For each species, the method employs Markov Chain Monte Carlo (MCMC) sampling to fit a mixture of Gaussian components, characterising the underlying distribution through their means, standard deviations, and relative weights. Model selection criteria (BIC and AIC) are used to assess the optimal number of components, providing a statistical description of the diversity and structure of molecular binding energies.
+This project provides a Bayesian statistical framework for analysing **molecular binding-energy distributions** using Gaussian mixture models and Markov Chain Monte Carlo (MCMC) sampling. The method characterises the underlying distributions by estimating the means, standard deviations, and relative weights of their Gaussian components, together with their associated uncertainties. It also incorporates model selection criteria (BIC) to assess the appropriate number of components required to describe each distribution. The framework provides statistical characterisation and visualisation tools that can be applied to different molecular species and binding-energy datasets.
 
 | | Description |
 |---|---|
