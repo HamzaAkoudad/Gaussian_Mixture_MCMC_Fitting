@@ -1,4 +1,4 @@
-# Gaussian_Mixture_MCMC_Fitting — Gaussian-mixture modelling of HNC and HCN binding energies
+# Gaussian_Mixture_MCMC_Fitting — Gaussian-mixture modelling of molecular binding-energy distributions using MCMC sampling
 
 MCMC-based analysis of the binding-energy distributions of **HNC** and **HCN** using mixtures of Gaussian components.
 
