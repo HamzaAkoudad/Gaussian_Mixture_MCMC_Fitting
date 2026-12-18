@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+output/
+my_config.py
+config.yaml
+# Input data are not tracked by default; check you may share them before adding them.

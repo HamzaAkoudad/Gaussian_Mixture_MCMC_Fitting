@@ -1,247 +1,194 @@
-# Gaussian_Mixture_MCMC_Fitting — Gaussian-mixture modelling of molecular binding-energy distributions using MCMC sampling
+# Gaussian_Mixture_MCMC_Fitting
 
-MCMC-based analysis of the binding-energy distributions of **HNC** and **HCN** using mixtures of Gaussian components.
+Python framework to characterise molecular binding-energy distributions with Gaussian mixture models, using MCMC sampling ([`emcee`](https://emcee.readthedocs.io)) to infer the mean, width and weight of each component together with their posterior uncertainties.
 
----
+## 1. Overview
 
-## What is this?
+Given a set of binding energies computed for a molecular species (for example, for many adsorption configurations on a surface or an ice model), the code fits the distribution with a mixture of $K$ Gaussian components. The parameters and their uncertainties are obtained by sampling the posterior distribution with the ensemble sampler `emcee`.
 
-This project provides a Bayesian statistical framework for analysing **molecular binding-energy distributions** using Gaussian mixture models and Markov Chain Monte Carlo (MCMC) sampling. The method characterises the underlying distributions by estimating the means, standard deviations, and relative weights of their Gaussian components, together with their associated uncertainties. It also incorporates model selection criteria (BIC) to assess the appropriate number of components required to describe each distribution. The framework provides statistical characterisation and visualisation tools that can be applied to different molecular species and binding-energy datasets.
+The workflow is not tied to any particular molecule. Each dataset is declared in a configuration file (name, input file and number of components), so other species and datasets can be analysed without editing the source code. HNC and HCN are used as the working example in `config.example.py`.
 
-| | Description |
-|---|---|
-| **Input** | Excel files containing binding energies for HNC and HCN |
-| **Input column** | `E_bind_ZPE_kJmol` (binding energy in kJ/mol) |
-| **Model** | Mixture of \(K\) Gaussian components |
-| **Inference** | Markov chain Monte Carlo (MCMC) |
-| **Output** | Fitted distributions, posterior corner plots, parameter tables and optional BIC/AIC model comparison |
+## 2. Scientific background and objectives
 
-The script converts the binding energies from kJ/mol to K before fitting.
+Computed binding energies of a molecule on a surface are generally not described by a single value but by a distribution, which can be multimodal. Describing it as a sum of Gaussian components gives, for each component, a characteristic binding energy, a width and a relative weight. The objective of this code is to obtain these quantities with statistically meaningful uncertainties and to provide the figures and tables needed to report them.
 
----
+> **To be completed by the authors:** scientific context of the datasets, how the binding energies are computed, and references. No references are included here on purpose.
 
-## 1. Requirements
+## 3. Methodology
 
-- Python 3.10 or later (recommended)
-- The Python packages listed in `requirements.txt`
-- Input Excel files in the expected format
+**Model.** The distribution is modelled as
 
-Main Python packages: NumPy, pandas, Matplotlib, SciPy, `emcee`, `corner` and openpyxl.
+$$p(E) = \sum_{j=1}^{K} w_j\,\mathcal{N}(E \mid \mu_j,\sigma_j), \qquad \sum_{j=1}^{K} w_j = 1,$$
 
----
+with mean $\mu_j$, standard deviation $\sigma_j$ and weight $w_j$ for each component. The parameter vector is $\theta = [\mu_1..\mu_K,\ \sigma_1..\sigma_K,\ w_1..w_{K-1}]$, i.e. $3K-1$ free parameters; the last weight is $w_K = 1 - \sum_{j<K} w_j$.
 
-## 2. Installation
+**Likelihood.** Unbinned likelihood of the individual data points, evaluated in log-space with `logsumexp`. The histogram is used only for visualisation.
+
+**Priors.** Uniform, with the following bounds (everything outside has zero probability):
+
+- $\mu_j \in [E_\mathrm{min}, E_\mathrm{max}]$ (range of the data);
+- $0 < \sigma_j < E_\mathrm{max} - E_\mathrm{min}$;
+- $0 \le w_j \le 1$ for every weight, including $w_K$;
+- $\mu_1 < \mu_2 < \dots < \mu_K$ (avoids label switching).
+
+**Sampling.** `emcee.EnsembleSampler` with its default move. Walkers start in a small cloud (1 % relative scatter) around a simple initial point: means at equally spaced percentiles of the data, $\sigma = \mathrm{std}(\text{data})/K$ and equal weights. The first `burn_in` steps are discarded and the chain is thinned by `thin`.
+
+**Summaries.** Median and 16th/84th percentiles of the marginal posteriors of $\mu_j$, $\sigma_j$ and $w_j$. The last weight is rebuilt sample by sample before computing statistics.
+
+## 4. Main features
+
+- MCMC fit (`emcee`) of a Gaussian mixture with any number of components $K$, for any number of species.
+- Posterior medians and 16/84 % intervals.
+- Histogram with the median fit, a 1-sigma band and the individual weighted components.
+- Corner plots of the posterior.
+- Convergence information printed to screen: acceptance fraction and integrated autocorrelation time.
+- Optional trace plots, parameter tables and BIC/AIC scan over $K$ (section 12).
+- Species, input files, $K$, MCMC settings and figure settings defined in a configuration file (Python, JSON or YAML).
+
+## 5. Repository structure
+
+```text
+Gaussian_Mixture_MCMC_Fitting/
+├── README.md
+├── requirements.txt
+├── config.example.py       # copy to my_config.py and edit (.json/.yaml also accepted)
+├── run_analysis.py         # command-line entry point
+├── gmm_mcmc/
+│   ├── config.py           # YAML -> validated configuration
+│   ├── data.py             # load_data
+│   ├── model.py            # mixture pdf, log-likelihood, log-prior, log-posterior
+│   ├── sampling.py         # initial point, emcee run, posterior summary
+│   ├── model_selection.py  # BIC/AIC scan (optional)
+│   ├── plotting.py         # fit, corner, trace and BIC figures
+│   ├── tables.py           # parameter tables (optional)
+│   └── pipeline.py         # full workflow
+└── data/                   # place your input files here (not tracked by default)
+```
+
+## 6. Requirements
+
+- Python 3 (the minimum tested version is **to be confirmed**).
+- `numpy`, `scipy`, `pandas`, `matplotlib`, `emcee`, `corner`, `openpyxl` (reading/writing `.xlsx`), `tqdm` (progress bar).
+- Optional: a LaTeX installation (`latex`, `dvipng`, `ghostscript`) if `figures.use_latex = True`.
+
+Tested library versions: **to be completed**.
+
+## 7. Installation
 
 ```bash
-# Clone the repository
 git clone <REPOSITORY_URL>
-cd Gaussian_Mixture_HNC_HCN
+cd Gaussian_Mixture_MCMC_Fitting
 
-# (Optional) Create and activate a virtual environment
 python -m venv .venv
-source .venv/bin/activate       # Linux / macOS
-# .venv\\Scripts\\activate      # Windows
+source .venv/bin/activate          # Linux / macOS
+# .venv\Scripts\activate           # Windows
 
-# Install dependencies
 python -m pip install -r requirements.txt
 ```
 
----
+## 8. Input data
 
-## 3. Repository layout
+One file per species, in Excel (`.xlsx`/`.xls`) or CSV format. Each file must contain a column (name set in `data.energy_column`) with **one binding energy per row**.
 
-```text
-Gaussian_Mixture_HNC_HCN/
-├── gaussian_mixture_hnc_hcn.py   # Main analysis script
-├── requirements.txt              # Python dependencies
-├── README.md                     # Project documentation
-├── .gitignore                    # Files excluded from Git
-├── data/                         # Input Excel files (not necessarily tracked)
-└── output/                       # Generated figures and tables
+- The values are multiplied by `data.unit_conversion` before fitting. The code assumes that the converted energies are in **kelvin**, because plots and tables are labelled in K. For kJ/mol input use `120.27`; for values already in K use `1.0`.
+- Rows with missing or non-numeric values are discarded with a warning.
+- The file name is free: it is given explicitly for each species in the configuration.
+
+Input datasets are not included. Make sure you are allowed to share any data before adding it to a public repository.
+
+## 9. Configuration and new species
+
+Copy `config.example.py` to `my_config.py` and edit it. The file defines a dictionary named `CONFIG`; keys are written below as `section.key`. A `.json` file (same structure, `null` instead of `None`) or a `.yaml` file (requires `pyyaml`) can be used instead. Relative paths are resolved with respect to the folder containing the configuration file.
+
+| Key | Meaning |
+|---|---|
+| `species[].name` | Label used in plots, tables and file names (panel order = list order) |
+| `species[].input_file` | Excel/CSV file with the binding energies |
+| `species[].n_gaussians` | Number of components $K$ for that species |
+| `data.energy_column` | Column with the binding energy |
+| `data.unit_conversion` | Factor applied to the input values (to obtain K) |
+| `data.dataset_tag` | Optional text appended to output file names |
+| `output_dir` | Folder for all outputs (figures and tables) |
+| `mcmc.n_walkers`, `n_steps`, `burn_in`, `thin` | MCMC settings |
+| `mcmc.seed` | Integer for a reproducible run; `None` for a different run each time |
+| `model_selection.max_k`, `n_steps` | Settings of the BIC/AIC scan |
+| `figures.bin_width` | Histogram bin width, in K |
+| `figures.width`, `height_per_panel`, `dpi`, `n_band_curves` | Figure settings |
+| `figures.use_latex` | Real LaTeX text (`True`) or matplotlib mathtext (`False`) |
+| `figures.show` | Open figure windows (`False` for servers; figures are still saved) |
+| `run.*` | Which optional outputs to produce (section 10) |
+
+**To analyse a new species**, add an entry to `species`:
+
+```python
+"species": [
+    {"name": "MY_MOLECULE", "input_file": "data/my_binding_energies.xlsx", "n_gaussians": 2},
+],
 ```
 
-The input and output directories are configured in the Python script. The original working paths must be replaced with paths appropriate for your computer.
+The number of components should be justified, for example with the BIC/AIC scan (section 12). The configuration is validated on loading; in particular `n_walkers` must be at least $2(3K-1)$, as required by `emcee`.
 
----
-
-## 4. Quick start
-
-First, check the configuration section in `gaussian_mixture_hnc_hcn.py`. In particular, set `DATA_DIRS` and `OUTPUT_DIR` to the correct locations.
-
-Then run:
+## 10. Running the analysis
 
 ```bash
-python gaussian_mixture_hnc_hcn.py
+python run_analysis.py --config my_config.py
 ```
 
-The main routine loads the HNC and HCN data, runs the MCMC fits, generates the fit plots and corner plots, and displays the optional trace plots.
+Always executed: fit of every species and the main fit figure. Controlled by the `run` section of the configuration:
 
----
+| Option | Default | Effect |
+|---|---|---|
+| `corner_plots` | `True` | Corner plot of every species |
+| `parameter_tables` | `False` | Table of $\mu$, $\sigma$, $w$ and amplitude per component |
+| `model_selection` | `False` | BIC/AIC scan (slow: `max_k` MCMC runs per species) |
+| `trace_plots` | `False` | Trace plots of all walkers |
 
-## 5. Input data
+The runtime grows with `mcmc.n_steps`, the number of species and, for the optional scan, with `model_selection.max_k`.
 
-The script expects one Excel file per species. With the default value `NUM_OX_CLOSE = 6`, the expected filenames are:
+## 11. Outputs
 
-```text
-binding_energies_HNC_combined_neig_6.xlsx
-binding_energies_HCN_combined_neig_6.xlsx
-```
+All files are written to `output_dir`; `<tag>` is `_<dataset_tag>` if one is set.
 
-Each Excel file must contain the column:
+| File | When | Content |
+|---|---|---|
+| `hist_gaussmixfit_<SP>k<K>_..<tag>.pdf/.png` | always | One panel per species: histogram, median fit, 1-sigma band, components |
+| `corner_gaussmixfit_<SP>_k<K><tag>.pdf/.png` | `corner_plots` | Posterior marginals and correlations ($w_K$ is not shown: it is not independent) |
+| `amplitudes_gaussmixfit_k<K>_<SP><tag>.xlsx/.dat` | `parameter_tables` | `mu_K`, `sigma_K`, `w`, `amplitude_counts_per_bin` of each component (posterior medians) |
+| `bic_gaussmixfit_<SP><tag>.xlsx`, `bic_vs_k_<...><tag>.pdf/.png` | `model_selection` | BIC/AIC table and BIC-versus-$K$ plot |
+| `traces_gaussmixfit_<SP>_k<K><tag>.pdf/.png` | `trace_plots` | Walker traces with the end of the burn-in marked |
 
-```text
-E_bind_ZPE_kJmol
-```
+The amplitude is the peak height in histogram counts per bin, $A_j = N\,\Delta E\,w_j/(\sigma_j\sqrt{2\pi})$, with $\Delta E$ = `figures.bin_width`; it is computed sample by sample and its median is reported. The 1-sigma band is the standard deviation of the mixture curves of up to `n_band_curves` random posterior samples, whereas the plotted fit uses the posterior medians.
 
-The values in this column are interpreted as binding energies in kJ/mol and converted to K using:
+The console also reports, for every species, the acceptance fraction, $\tau_\mathrm{max}$, `n_steps/τ_max` and $5\tau_\mathrm{max}$ compared with `burn_in`, and the median (+/−) of every parameter.
 
-```python
-KJMOL_TO_K = 120.27
-```
+## 12. Optional model selection (BIC/AIC)
 
-To use a different number of neighbouring oxygen atoms, change `NUM_OX_CLOSE` consistently with the filenames of your input files.
+Enabled with `run.model_selection = True`. For $K = 1,\dots,$ `max_k`, an MCMC run is performed and the sample with the highest posterior probability in the chain is taken as the best fit:
 
-> Input datasets are not included by default. Make sure you have permission to share any data before adding them to a public repository.
+$$\mathrm{BIC} = -2\ln\mathcal{L}_\mathrm{max} + p\ln N, \qquad \mathrm{AIC} = -2\ln\mathcal{L}_\mathrm{max} + 2p,$$
 
----
+with $p = 3K-1$ free parameters and $N$ data points. Lower values are preferred. The table also reports $\Delta$BIC, $\Delta$AIC and `n_steps/τ_max` as a convergence indicator. Each scan run uses `model_selection.n_steps`, the burn-in of the main fit (without thinning) and $\max(32, 8p)$ walkers.
 
-## 6. Analysis workflow
+## 13. Reproducibility
 
-### 6.1 Load and prepare the data
+- Set `mcmc.seed` to an integer to make a run reproducible: the seed controls the initial walker positions, the `emcee` sampler and the random posterior samples used for the band. With `seed = None` every run is different.
+- Record the library versions and the configuration file used for each result.
+- Check the printed diagnostics (acceptance fraction, autocorrelation time) and, if needed, the trace plots before interpreting results. They are informative only; no automatic convergence test is applied.
+- Agreement between independent runs is a useful robustness check but does not prove convergence.
 
-`load_data(species)` reads the Excel file corresponding to the selected species, extracts the binding-energy column and converts the values from kJ/mol to K.
+## 14. Limitations and assumptions
 
-### 6.2 Define the Gaussian-mixture model
+- Components are assumed to be Gaussian and $K$ is fixed by the user.
+- Data points are treated as independent and equally weighted; individual uncertainties are not modelled.
+- Priors are uniform and bounded by the range of the data.
+- BIC/AIC use the highest-posterior sample of a finite chain as an estimate of the maximum likelihood.
+- The fitted and plotted energies are assumed to be in K (see section 8).
+- Only the first (single) column of binding energies of each file is analysed.
 
-The probability density is
+## 15. Citation
 
-\[
-p(E) = \sum_{j=1}^{K} w_j\,\mathcal{N}(E\mid\mu_j,\sigma_j),
-\qquad \sum_{j=1}^{K} w_j = 1.
-\]
+> **To be completed:** associated paper, DOI/arXiv or software citation. Until then, please cite this repository.
 
-where:
+## 16. License
 
-- \(\mu_j\) is the mean of Gaussian component \(j\);
-- \(\sigma_j\) is its standard deviation;
-- \(w_j\) is its mixture weight.
-
-The implementation samples \(3K-1\) free parameters: the \(K\) means, the \(K\) standard deviations and the first \(K-1\) weights. The last weight is calculated as
-
-\[
-w_K = 1 - \sum_{j=1}^{K-1} w_j.
-\]
-
-Uniform priors are applied within the data range. The means are constrained to be ordered (\(\mu_1 < \mu_2 < \dots < \mu_K\)) to avoid label switching.
-
-### 6.3 Run the MCMC fit
-
-`fit_species(species)` runs the MCMC analysis for one species using `emcee`.
-
-The default configuration is:
-
-| Parameter | Default | Description |
-|---|---:|---|
-| `N_WALKERS` | 64 | Number of walkers |
-| `N_STEPS` | 40000 | Steps per walker |
-| `BURN_IN` | 3000 | Initial steps discarded |
-| `THIN` | 10 | Keep one sample every 10 steps |
-| `N_GAUSSIANS` | HNC: 3; HCN: 2 | Number of Gaussian components |
-
-The script reports the mean acceptance fraction and autocorrelation-time diagnostics. These diagnostics should be inspected when assessing convergence.
-
-The random-number generator is initialized without a fixed seed. Independent runs therefore use different random sequences and can produce different MCMC trajectories and posterior summaries. The data and statistical model remain unchanged.
-
-### 6.4 Generate figures
-
-`plot_fits(results)` generates a histogram for each species, the median Gaussian-mixture fit, a posterior 1σ band and the individual weighted Gaussian components.
-
-`plot_corner(result)` generates a corner plot showing the one-dimensional posterior distributions and two-dimensional parameter correlations.
-
-`plot_traces(result)` displays the MCMC traces to help inspect the sampling behaviour.
-
-Figures are saved in both PDF and PNG formats in `OUTPUT_DIR`.
-
-### 6.5 Export parameter tables
-
-`save_parameter_tables(results)` creates Excel (`.xlsx`) and text (`.dat`) tables containing, for each Gaussian component:
-
-- Mean, \(\mu\), in K.
-- Standard deviation, \(\sigma\), in K.
-- Mixture weight, \(w\).
-- Gaussian peak amplitude in histogram counts per bin.
-
-The call to this function is currently commented out in `main()`. Uncomment it to generate the tables:
-
-```python
-save_parameter_tables(results)
-```
-
-### 6.6 Compare the number of Gaussian components
-
-`run_model_selection(results)` performs a BIC/AIC comparison for values of \(K\) from 1 to `MAX_K`. The scan runs additional MCMC fits and can therefore be computationally expensive.
-
-To run the comparison and plot the BIC values, enable the relevant call in `main()`:
-
-```python
-plot_bic(run_model_selection(results))
-```
-
-Lower BIC/AIC values indicate a preferred model among those compared. The quality of the sampling and convergence should be checked when interpreting this comparison.
-
----
-
-## 7. Changing the configuration
-
-The main settings are grouped near the beginning of `gaussian_mixture_hnc_hcn.py`.
-
-| Variable | Default | What it controls |
-|---|---:|---|
-| `ENERGY_COL` | `E_bind_ZPE_kJmol` | Excel column containing binding energies |
-| `KJMOL_TO_K` | `120.27` | Conversion factor from kJ/mol to K |
-| `NUM_OX_CLOSE` | `6` | Number of neighbouring O atoms used in the input filenames |
-| `DATA_DIRS` | Local paths | Directories containing the HNC and HCN Excel files |
-| `OUTPUT_DIR` | Local path | Directory for generated figures |
-| `N_GAUSSIANS` | HNC: 3; HCN: 2 | Number of Gaussian components per species |
-| `N_WALKERS` | `64` | Number of MCMC walkers |
-| `N_STEPS` | `40000` | Number of MCMC steps |
-| `BURN_IN` | `3000` | Number of initial steps discarded |
-| `THIN` | `10` | Thinning interval |
-| `MAX_K` | `5` | Maximum number of components in the BIC/AIC scan |
-| `BIN_WIDTH` | `500` | Histogram bin width in K |
-| `USE_LATEX` | `True` | Use a local LaTeX installation for plot text |
-
-If LaTeX is not installed, set `USE_LATEX = False`.
-
----
-
-## 8. Output files
-
-Depending on the functions enabled in `main()`, the analysis can produce:
-
-- Histograms and Gaussian-mixture fits (`.pdf` and `.png`).
-- Posterior corner plots (`.pdf` and `.png`).
-- MCMC trace plots (displayed by the script).
-- Parameter tables (`.xlsx` and `.dat`).
-- BIC/AIC comparison tables (`.xlsx`).
-- BIC-versus-\(K\) plots (`.pdf` and `.png`).
-
----
-
-## 9. Notes
-
-- MCMC convergence is not guaranteed by the number of steps alone. Inspect acceptance fractions, autocorrelation times and trace plots.
-- Similar results across independent runs are a useful robustness check, but do not by themselves prove convergence.
-- The BIC/AIC scan is computationally demanding because it runs additional MCMC fits for each tested value of \(K\).
-- The script uses local input/output paths that must be configured before execution on another computer.
-- Do not commit private datasets, machine-specific paths or generated files unless you intend to distribute them.
-
----
-
-## 10. Citation
-
-If you use this code in a scientific project or publication, please cite this repository. Add the associated paper, DOI or project reference here when available.
-
-## Contact
-
-Add the maintainer's name and preferred contact information here.
+> **To be completed:** no license has been chosen yet.

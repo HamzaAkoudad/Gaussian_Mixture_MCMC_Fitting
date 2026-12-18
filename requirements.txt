@@ -1,0 +1,9 @@
+numpy
+scipy
+pandas
+matplotlib
+emcee
+corner
+openpyxl
+tqdm
+# pyyaml   (only if you prefer a YAML configuration file)
