@@ -116,7 +116,7 @@ Copy `config.example.py` to `my_config.py` and edit it. The file defines a dicti
 ],
 ```
 
-The number of components should be justified, for example with the BIC/AIC scan (section 12). The configuration is validated on loading; in particular `n_walkers` must be at least $2(3K-1)$, as required by `emcee`.
+The number of components should be justified, for example with the BIC scan (section 12). The configuration is validated on loading; in particular `n_walkers` must be at least $2(3K-1)$, as required by `emcee`.
 
 ## Running the analysis
 
