@@ -86,8 +86,6 @@ One file per species, in Excel (`.xlsx`/`.xls`) or CSV format. Each file must co
 - Rows with missing or non-numeric values are discarded with a warning.
 - The file name is free: it is given explicitly for each species in the configuration.
 
-Input datasets are not included. Make sure you are allowed to share any data before adding it to a public repository.
-
 ## Configuration and new species
 
 Copy `config.example.py` to `my_config.py` and edit it. The file defines a dictionary named `CONFIG`; keys are written below as `section.key`. A `.json` file (same structure, `null` instead of `None`) or a `.yaml` file (requires `pyyaml`) can be used instead. Relative paths are resolved with respect to the folder containing the configuration file.
