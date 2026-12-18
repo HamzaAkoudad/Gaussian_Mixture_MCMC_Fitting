@@ -51,7 +51,7 @@ def run_model_selection(results: dict, order: list, cfg, rng: np.random.Generato
 
     Returns
     -------
-    Dictionary {species: DataFrame} with the BIC/AIC tables.
+    Dictionary {species: DataFrame} with the BIC tables.
     """
     tables = {}
     for sp in order:
@@ -61,7 +61,7 @@ def run_model_selection(results: dict, order: list, cfg, rng: np.random.Generato
         tables[sp] = df
 
         print(f"\nBIC table {sp}:")
-        print(df[["k", "npar", "lnL", "bic", "dBIC", "aic", "dAIC", "tau_ratio"]]
+        print(df[["k", "npar", "lnL", "bic", "dBIC", "tau_ratio"]]
               .round(2).to_string(index=False))
         print(f"Best K according to BIC ({sp}): {int(df.loc[df['bic'].idxmin(), 'k'])}")
 
