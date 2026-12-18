@@ -1,4 +1,4 @@
-"""Model selection: BIC / AIC as a function of the number of Gaussians K."""
+"""Model selection: BIC as a function of the number of Gaussians K."""
 
 import numpy as np
 import pandas as pd
@@ -8,18 +8,17 @@ from .sampling import run_sampler
 
 
 def bic_scan(data: np.ndarray, species: str, cfg, rng: np.random.Generator) -> pd.DataFrame:
-    """Fit K = 1..max_k Gaussians and compute BIC and AIC for each K.
+    """Fit K = 1..max_k Gaussians and compute BIC for each K.
 
     For every K an MCMC is run and the maximum-posterior point of the chain
     is used as the best fit:
-        BIC = -2 ln L_max + p ln N        AIC = -2 ln L_max + 2 p
+        BIC = -2 ln L_max + p ln N       
     with p = 3K - 1 free parameters and N data points. Lower is better.
 
     Returns
     -------
-    DataFrame with k, npar, lnL, bic, aic, tau_ratio (n_steps / tau_max,
-    a convergence indicator) and dBIC / dAIC (difference from the best model,
-    so 0 marks the preferred K).
+    DataFrame with k, npar, lnL, bic, tau_ratio (n_steps / tau_max,
+    a convergence indicator) and dBIC.
     """
     ms = cfg.model_selection
     n = len(data)
@@ -39,12 +38,10 @@ def bic_scan(data: np.ndarray, species: str, cfg, rng: np.random.Generator) -> p
               f"acceptance = {sampler.acceptance_fraction.mean():.2f}")
         rows.append(dict(k=k, npar=n_par, lnL=lnL,
                          bic=-2 * lnL + n_par * np.log(n),
-                         aic=-2 * lnL + 2 * n_par,
                          tau_ratio=ms.n_steps / tau_max))
 
     df = pd.DataFrame(rows)
-    df["dBIC"] = df["bic"] - df["bic"].min()    # 0 = best model
-    df["dAIC"] = df["aic"] - df["aic"].min()
+    df["dBIC"] = df["bic"] - df["bic"].min()    
     return df
 
 
