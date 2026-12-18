@@ -151,7 +151,7 @@ The amplitude is the peak height in histogram counts per bin, $A_j = N\,\Delta E
 
 The console also reports, for every species, the acceptance fraction, $\tau_\mathrm{max}$, `n_steps/τ_max` and $5\tau_\mathrm{max}$ compared with `burn_in`, and the median (+/−) of every parameter.
 
-## Optional model selection (BIC/AIC)
+## Optional model selection (BIC)
 
 Enabled with `run.model_selection = True`. For $K = 1,\dots,$ `max_k`, an MCMC run is performed and the sample with the highest posterior probability in the chain is taken as the best fit:
 
