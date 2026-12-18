@@ -36,7 +36,7 @@ with mean $\mu_j$, standard deviation $\sigma_j$ and weight $w_j$ for each compo
 - Histogram with the median fit, a 1-sigma band and the individual weighted components.
 - Corner plots of the posterior.
 - Convergence information printed to screen: acceptance fraction and integrated autocorrelation time.
-- Optional trace plots, parameter tables and BIC/AIC scan over $K$ (section 12).
+- Optional trace plots, parameter tables and BIC scan over $K$ (section 12).
 - Species, input files, $K$, MCMC settings and figure settings defined in a configuration file (Python, JSON or YAML).
 
 ## Repository structure
@@ -52,7 +52,7 @@ Gaussian_Mixture_MCMC_Fitting/
 │   ├── data.py             # load_data
 │   ├── model.py            # mixture pdf, log-likelihood, log-prior, log-posterior
 │   ├── sampling.py         # initial point, emcee run, posterior summary
-│   ├── model_selection.py  # BIC/AIC scan (optional)
+│   ├── model_selection.py  # BIC scan (optional)
 │   ├── plotting.py         # fit, corner, trace and BIC figures
 │   ├── tables.py           # parameter tables (optional)
 │   └── pipeline.py         # full workflow
@@ -101,7 +101,7 @@ Copy `config.example.py` to `my_config.py` and edit it. The file defines a dicti
 | `output_dir` | Folder for all outputs (figures and tables) |
 | `mcmc.n_walkers`, `n_steps`, `burn_in`, `thin` | MCMC settings |
 | `mcmc.seed` | Integer for a reproducible run; `None` for a different run each time |
-| `model_selection.max_k`, `n_steps` | Settings of the BIC/AIC scan |
+| `model_selection.max_k`, `n_steps` | Settings of the BIC scan |
 | `figures.bin_width` | Histogram bin width, in K |
 | `figures.width`, `height_per_panel`, `dpi`, `n_band_curves` | Figure settings |
 | `figures.use_latex` | Real LaTeX text (`True`) or matplotlib mathtext (`False`) |
@@ -130,7 +130,7 @@ Always executed: fit of every species and the main fit figure. Controlled by the
 |---|---|---|
 | `corner_plots` | `True` | Corner plot of every species |
 | `parameter_tables` | `False` | Table of $\mu$, $\sigma$, $w$ and amplitude per component |
-| `model_selection` | `False` | BIC/AIC scan (slow: `max_k` MCMC runs per species) |
+| `model_selection` | `False` | BIC scan (slow: `max_k` MCMC runs per species) |
 | `trace_plots` | `False` | Trace plots of all walkers |
 
 The runtime grows with `mcmc.n_steps`, the number of species and, for the optional scan, with `model_selection.max_k`.
@@ -144,7 +144,7 @@ All files are written to `output_dir`; `<tag>` is `_<dataset_tag>` if one is set
 | `hist_gaussmixfit_<SP>k<K>_..<tag>.pdf/.png` | always | One panel per species: histogram, median fit, 1-sigma band, components |
 | `corner_gaussmixfit_<SP>_k<K><tag>.pdf/.png` | `corner_plots` | Posterior marginals and correlations ($w_K$ is not shown: it is not independent) |
 | `amplitudes_gaussmixfit_k<K>_<SP><tag>.xlsx/.dat` | `parameter_tables` | `mu_K`, `sigma_K`, `w`, `amplitude_counts_per_bin` of each component (posterior medians) |
-| `bic_gaussmixfit_<SP><tag>.xlsx`, `bic_vs_k_<...><tag>.pdf/.png` | `model_selection` | BIC/AIC table and BIC-versus-$K$ plot |
+| `bic_gaussmixfit_<SP><tag>.xlsx`, `bic_vs_k_<...><tag>.pdf/.png` | `model_selection` | BIC table and BIC-versus-$K$ plot |
 | `traces_gaussmixfit_<SP>_k<K><tag>.pdf/.png` | `trace_plots` | Walker traces with the end of the burn-in marked |
 
 The amplitude is the peak height in histogram counts per bin, $A_j = N\,\Delta E\,w_j/(\sigma_j\sqrt{2\pi})$, with $\Delta E$ = `figures.bin_width`; it is computed sample by sample and its median is reported. The 1-sigma band is the standard deviation of the mixture curves of up to `n_band_curves` random posterior samples, whereas the plotted fit uses the posterior medians.
