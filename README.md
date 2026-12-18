@@ -2,19 +2,13 @@
 
 Python framework to characterise molecular binding-energy distributions with Gaussian mixture models, using MCMC sampling ([`emcee`](https://emcee.readthedocs.io)) to infer the mean, width and weight of each component together with their posterior uncertainties.
 
-## 1. Overview
+## Overview
 
 Given a set of binding energies computed for a molecular species (for example, for many adsorption configurations on a surface or an ice model), the code fits the distribution with a mixture of $K$ Gaussian components. The parameters and their uncertainties are obtained by sampling the posterior distribution with the ensemble sampler `emcee`.
 
 The workflow is not tied to any particular molecule. Each dataset is declared in a configuration file (name, input file and number of components), so other species and datasets can be analysed without editing the source code. HNC and HCN are used as the working example in `config.example.py`.
 
-## 2. Scientific background and objectives
-
-Computed binding energies of a molecule on a surface are generally not described by a single value but by a distribution, which can be multimodal. Describing it as a sum of Gaussian components gives, for each component, a characteristic binding energy, a width and a relative weight. The objective of this code is to obtain these quantities with statistically meaningful uncertainties and to provide the figures and tables needed to report them.
-
-> **To be completed by the authors:** scientific context of the datasets, how the binding energies are computed, and references. No references are included here on purpose.
-
-## 3. Methodology
+## Methodology
 
 **Model.** The distribution is modelled as
 
@@ -35,7 +29,7 @@ with mean $\mu_j$, standard deviation $\sigma_j$ and weight $w_j$ for each compo
 
 **Summaries.** Median and 16th/84th percentiles of the marginal posteriors of $\mu_j$, $\sigma_j$ and $w_j$. The last weight is rebuilt sample by sample before computing statistics.
 
-## 4. Main features
+## Main features
 
 - MCMC fit (`emcee`) of a Gaussian mixture with any number of components $K$, for any number of species.
 - Posterior medians and 16/84 % intervals.
@@ -45,7 +39,7 @@ with mean $\mu_j$, standard deviation $\sigma_j$ and weight $w_j$ for each compo
 - Optional trace plots, parameter tables and BIC/AIC scan over $K$ (section 12).
 - Species, input files, $K$, MCMC settings and figure settings defined in a configuration file (Python, JSON or YAML).
 
-## 5. Repository structure
+## Repository structure
 
 ```text
 Gaussian_Mixture_MCMC_Fitting/
@@ -65,15 +59,13 @@ Gaussian_Mixture_MCMC_Fitting/
 └── data/                   # place your input files here (not tracked by default)
 ```
 
-## 6. Requirements
+## Requirements
 
 - Python 3 (the minimum tested version is **to be confirmed**).
 - `numpy`, `scipy`, `pandas`, `matplotlib`, `emcee`, `corner`, `openpyxl` (reading/writing `.xlsx`), `tqdm` (progress bar).
 - Optional: a LaTeX installation (`latex`, `dvipng`, `ghostscript`) if `figures.use_latex = True`.
 
-Tested library versions: **to be completed**.
-
-## 7. Installation
+## Installation
 
 ```bash
 git clone <REPOSITORY_URL>
@@ -86,7 +78,7 @@ source .venv/bin/activate          # Linux / macOS
 python -m pip install -r requirements.txt
 ```
 
-## 8. Input data
+## Input data
 
 One file per species, in Excel (`.xlsx`/`.xls`) or CSV format. Each file must contain a column (name set in `data.energy_column`) with **one binding energy per row**.
 
@@ -96,7 +88,7 @@ One file per species, in Excel (`.xlsx`/`.xls`) or CSV format. Each file must co
 
 Input datasets are not included. Make sure you are allowed to share any data before adding it to a public repository.
 
-## 9. Configuration and new species
+## Configuration and new species
 
 Copy `config.example.py` to `my_config.py` and edit it. The file defines a dictionary named `CONFIG`; keys are written below as `section.key`. A `.json` file (same structure, `null` instead of `None`) or a `.yaml` file (requires `pyyaml`) can be used instead. Relative paths are resolved with respect to the folder containing the configuration file.
 
@@ -128,7 +120,7 @@ Copy `config.example.py` to `my_config.py` and edit it. The file defines a dicti
 
 The number of components should be justified, for example with the BIC/AIC scan (section 12). The configuration is validated on loading; in particular `n_walkers` must be at least $2(3K-1)$, as required by `emcee`.
 
-## 10. Running the analysis
+## Running the analysis
 
 ```bash
 python run_analysis.py --config my_config.py
@@ -145,7 +137,7 @@ Always executed: fit of every species and the main fit figure. Controlled by the
 
 The runtime grows with `mcmc.n_steps`, the number of species and, for the optional scan, with `model_selection.max_k`.
 
-## 11. Outputs
+## Outputs
 
 All files are written to `output_dir`; `<tag>` is `_<dataset_tag>` if one is set.
 
@@ -161,34 +153,31 @@ The amplitude is the peak height in histogram counts per bin, $A_j = N\,\Delta E
 
 The console also reports, for every species, the acceptance fraction, $\tau_\mathrm{max}$, `n_steps/τ_max` and $5\tau_\mathrm{max}$ compared with `burn_in`, and the median (+/−) of every parameter.
 
-## 12. Optional model selection (BIC/AIC)
+## Optional model selection (BIC/AIC)
 
 Enabled with `run.model_selection = True`. For $K = 1,\dots,$ `max_k`, an MCMC run is performed and the sample with the highest posterior probability in the chain is taken as the best fit:
 
-$$\mathrm{BIC} = -2\ln\mathcal{L}_\mathrm{max} + p\ln N, \qquad \mathrm{AIC} = -2\ln\mathcal{L}_\mathrm{max} + 2p,$$
+$$\mathrm{BIC} = -2\ln\mathcal{L}_\mathrm{max} + p\ln N, 
 
-with $p = 3K-1$ free parameters and $N$ data points. Lower values are preferred. The table also reports $\Delta$BIC, $\Delta$AIC and `n_steps/τ_max` as a convergence indicator. Each scan run uses `model_selection.n_steps`, the burn-in of the main fit (without thinning) and $\max(32, 8p)$ walkers.
+with $p = 3K-1$ free parameters and $N$ data points. Lower values are preferred. The table also reports $\Delta$BIC and `n_steps/τ_max` as a convergence indicator. Each scan run uses `model_selection.n_steps`, the burn-in of the main fit (without thinning) and $\max(32, 8p)$ walkers.
 
-## 13. Reproducibility
+## Reproducibility
 
 - Set `mcmc.seed` to an integer to make a run reproducible: the seed controls the initial walker positions, the `emcee` sampler and the random posterior samples used for the band. With `seed = None` every run is different.
 - Record the library versions and the configuration file used for each result.
 - Check the printed diagnostics (acceptance fraction, autocorrelation time) and, if needed, the trace plots before interpreting results. They are informative only; no automatic convergence test is applied.
 - Agreement between independent runs is a useful robustness check but does not prove convergence.
 
-## 14. Limitations and assumptions
+## Limitations and assumptions
 
 - Components are assumed to be Gaussian and $K$ is fixed by the user.
 - Data points are treated as independent and equally weighted; individual uncertainties are not modelled.
 - Priors are uniform and bounded by the range of the data.
-- BIC/AIC use the highest-posterior sample of a finite chain as an estimate of the maximum likelihood.
-- The fitted and plotted energies are assumed to be in K (see section 8).
-- Only the first (single) column of binding energies of each file is analysed.
+- BIC use the highest-posterior sample of a finite chain as an estimate of the maximum likelihood.
+- The fitted and plotted energies are assumed to be in K.
+- The first column of binding energies of each file is analysed.
 
-## 15. Citation
+## Citation
 
-> **To be completed:** associated paper, DOI/arXiv or software citation. Until then, please cite this repository.
+> **Tengo que rellenarlo:** associated paper, DOI/arXiv or software citation. Until then, please cite this repository.
 
-## 16. License
-
-> **To be completed:** no license has been chosen yet.
